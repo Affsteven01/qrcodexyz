@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>မြန်မာ QR Code Suite (Generator & Scanner)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- QRCode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- HTML5-QRCode Scanner Library (For scanning feature) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Padauk', sans-serif;
+            background: radial-gradient(circle at top right, #1d4ed8 0%, #030712 100%);
+        }
+        .tab-active {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+        .mode-active {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between p-3 md:p-6">
+
+    <!-- Header / Logo & Mode Switcher -->
+    <header class="max-w-6xl mx-auto w-full text-center my-4">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/5 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/10 shadow-lg">
+            <div class="flex items-center gap-3">
+                <span class="text-blue-400 text-3xl"><i class="fa-solid fa-qrcode animate-bounce"></i></span>
+                <span class="font-extrabold tracking-wider text-white text-xl">QR Suite MM</span>
+            </div>
+            <!-- Mode Switch (Generate vs Scan) -->
+            <div class="flex bg-slate-950/80 p-1 rounded-xl border border-slate-800 w-full sm:w-auto text-xs sm:text-sm">
+                <button onclick="switchMode('generate')" id="mode-gen" class="flex-1 sm:flex-none py-2 px-5 rounded-lg text-center font-bold transition duration-200 mode-active text-white">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-2"></i>QR ဖန်တီးမည်
+                </button>
+                <button onclick="switchMode('scan')" id="mode-scan" class="flex-1 sm:flex-none py-2 px-5 rounded-lg text-center font-bold transition duration-200 text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-camera mr-2"></i>QR ဖတ်မည် (Scan)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto w-full flex flex-col lg:flex-row gap-6 items-stretch my-auto">
+        
+        <!-- ================= GENERATOR SECTION ================= -->
+        <section id="generator-section" class="flex-1 bg-slate-900/50 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-5 md:p-8 shadow-2xl flex flex-col md:flex-row gap-6 items-stretch">
+            
+            <!-- Left Panel: Inputs & Customization -->
+            <div class="flex-1 flex flex-col justify-between space-y-5">
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold text-white mb-1">စိတ်ကြိုက် QR Code ပြုလုပ်ပါ</h1>
+                    <p class="text-slate-400 text-xs md:text-sm mb-4">အချက်အလက်များကို ထည့်သွင်းပေးပါ၊ အောက်တွင် အလိုအလျောက် ပြောင်းလဲပေးပါလိမ့်မည်။</p>
+
+                    <!-- Input Tabs (5 Types) -->
+                    <div class="grid grid-cols-5 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-[10px] md:text-xs gap-1 mb-5">
+                        <button onclick="switchTab('text')" id="tab-text" class="py-2 rounded-lg text-center font-medium transition duration-200 tab-active">
+                            <i class="fa-solid fa-link block sm:inline sm:mr-1"></i>Link
+                        </button>
+                        <button onclick="switchTab('wifi')" id="tab-wifi" class="py-2 rounded-lg text-center font-medium transition duration-200 text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-wifi block sm:inline sm:mr-1"></i>WiFi
+                        </button>
+                        <button onclick="switchTab('email')" id="tab-email" class="py-2 rounded-lg text-center font-medium transition duration-200 text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-envelope block sm:inline sm:mr-1"></i>Email
+                        </button>
+                        <button onclick="switchTab('vcard')" id="tab-vcard" class="py-2 rounded-lg text-center font-medium transition duration-200 text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-id-card block sm:inline sm:mr-1"></i>vCard
+                        </button>
+                        <button onclick="switchTab('sms')" id="tab-sms" class="py-2 rounded-lg text-center font-medium transition duration-200 text-slate-400 hover:text-white">
+                            <i class="fa-solid fa-comment-sms block sm:inline sm:mr-1"></i>SMS
+                        </button>
+                    </div>
+
+                    <!-- Input Fields -->
+                    <div class="space-y-3">
+                        <!-- Text/URL Panel -->
+                        <div id="panel-text" class="tab-panel">
+                            <label class="block text-xs font-semibold text-slate-400 mb-1.5">စာသား သို့မဟုတ် URL လိပ်စာ</label>
+                            <textarea id="input-text" rows="3" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 placeholder-slate-600 transition duration-200 text-sm" placeholder="ဥပမာ- https://mywebsite.com သို့မဟုတ် မင်္ဂလာပါ..."></textarea>
+                        </div>
+
+                        <!-- WiFi Panel -->
+                        <div id="panel-wifi" class="tab-panel hidden space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">WiFi အမည် (SSID)</label>
+                                <input type="text" id="wifi-ssid" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 placeholder-slate-600 text-sm" placeholder="ဥပမာ- Home_WiFi">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-1.5">စကားဝှက် (Password)</label>
+                                    <input type="password" id="wifi-pass" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 placeholder-slate-600 text-sm" placeholder="WiFi Password">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-400 mb-1.5">လုံခြုံရေးစနစ် (Security)</label>
+                                    <select id="wifi-type" onchange="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 text-sm">
+                                        <option value="WPA">WPA/WPA2</option>
+                                        <option value="WEP">WEP</option>
+                                        <option value="nopass">လုံခြုံရေးမရှိ (Open)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Email Panel -->
+                        <div id="panel-email" class="tab-panel hidden space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">လက်ခံမည့် Email လိပ်စာ</label>
+                                <input type="email" id="email-to" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 placeholder-slate-600 text-sm" placeholder="example@gmail.com">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">အကြောင်းအရာ (Subject)</label>
+                                <input type="text" id="email-subject" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 placeholder-slate-600 text-sm" placeholder="အကြောင်းအရာ ခေါင်းစဉ်">
+                            </div>
+                        </div>
+
+                        <!-- vCard Panel -->
+                        <div id="panel-vcard" class="tab-panel hidden space-y-3">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">နာမည် (First Name)</label>
+                                    <input type="text" id="v-first" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs" placeholder="နောင်နောင်">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">မျိုးရိုးအမည် (Last Name)</label>
+                                    <input type="text" id="v-last" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs" placeholder="ကျော်">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">ဖုန်းနံပါတ် (Phone)</label>
+                                    <input type="text" id="v-phone" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs" placeholder="09xxxxxxxxx">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">အီးမေးလ် (Email)</label>
+                                    <input type="text" id="v-email" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs" placeholder="info@company.com">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">ကုမ္ပဏီ (Company)</label>
+                                    <input type="text" id="v-company" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs" placeholder="ကျောက်စိမ်းကုမ္ပဏီ">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Website</label>
+                                    <input type="text" id="v-web" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-lg px-3 py-2 text-white text-xs" placeholder="www.website.com">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SMS Panel -->
+                        <div id="panel-sms" class="tab-panel hidden space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">လက်ခံမည့် ဖုန်းနံပါတ်</label>
+                                <input type="text" id="sms-phone" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 placeholder-slate-600 text-sm" placeholder="09xxxxxxxxx">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-400 mb-1.5">စာတို (Message)</label>
+                                <textarea id="sms-msg" rows="2" oninput="liveUpdate()" class="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 placeholder-slate-600 transition duration-200 text-sm" placeholder="ပေးပို့လိုသည့် စာတို ရေးရန်..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customization Style Details -->
+                    <div class="mt-4 pt-4 border-t border-slate-800/60 space-y-4">
+                        <h3 class="text-sm font-semibold text-slate-300"><i class="fa-solid fa-palette mr-2 text-blue-400"></i>ဒီဇိုင်းနှင့် အရောင် ချိန်ညှိရန်</h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <!-- Code Dark Color -->
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">ကုဒ်အရောင်</label>
+                                <div class="flex gap-1.5">
+                                    <input type="color" id="color-dark" value="#030712" oninput="syncColor('dark')" class="w-8 h-8 rounded bg-transparent border-0 cursor-pointer">
+                                    <input type="text" id="color-dark-hex" value="#030712" oninput="syncColorHex('dark')" class="w-full bg-slate-950/60 border border-slate-800 rounded-lg text-[11px] text-center text-slate-300 uppercase focus:outline-none">
+                                </div>
+                            </div>
+                            <!-- Background Light Color -->
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">နောက်ခံအရောင်</label>
+                                <div class="flex gap-1.5">
+                                    <input type="color" id="color-light" value="#ffffff" oninput="syncColor('light')" class="w-8 h-8 rounded bg-transparent border-0 cursor-pointer">
+                                    <input type="text" id="color-light-hex" value="#ffffff" oninput="syncColorHex('light')" class="w-full bg-slate-950/60 border border-slate-800 rounded-lg text-[11px] text-center text-slate-300 uppercase focus:outline-none">
+                                </div>
+                            </div>
+                            <!-- Center Logo/Icon Select -->
+                            <div>
+                                <label class="block text-[11px] text-slate-400 mb-1">အလယ် Logo သင်္ကေတ</label>
+                                <select id="center-logo" onchange="liveUpdate()" class="w-full bg-slate-950/60 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-300 focus:outline-none">
+                                    <option value="none">မထည့်ပါ</option>
+                                    <option value="🌐">🌐 ကမ္ဘာလုံး (Web)</option>
+                                    <option value="📶">📶 WiFi</option>
+                                    <option value="✉️">✉️ Email</option>
+                                    <option value="📞">📞 Phone</option>
+                                    <option value="❤️">❤️ Heart</option>
+                                    <option value="👤">👤 Contact</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Create Primary Button -->
+                <button onclick="generateQRCode(false)" class="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold py-3.5 px-6 rounded-xl transition duration-300 flex items-center justify-center gap-2 shadow-lg shadow-blue-900/40 text-sm md:text-base">
+                    <i class="fa-solid fa-arrows-rotate"></i> QR Code ပြန်လည်ရေးဆွဲမည်
+                </button>
+            </div>
+
+            <!-- Right Panel: Live QR Code Preview and Download -->
+            <div class="w-full md:w-[280px] bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between items-center text-center">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 block">QR ကုဒ် နမူနာ</span>
+                
+                <!-- QR Display Area -->
+                <div class="flex-1 flex items-center justify-center my-2 w-full">
+                    <div class="relative p-3 bg-white rounded-2xl shadow-xl w-[200px] h-[200px] flex items-center justify-center overflow-hidden">
+                        <div id="qrcode" class="w-full h-full flex items-center justify-center"></div>
+                        <!-- Empty/Initial State Placeholder -->
+                        <div id="qr-placeholder" class="absolute inset-0 bg-white rounded-2xl flex flex-col items-center justify-center p-4">
+                            <i class="fa-solid fa-qrcode text-5xl text-slate-300 mb-2 animate-pulse"></i>
+                            <p class="text-[11px] text-slate-400 font-medium">အချက်အလက်များကို ထည့်သွင်းပြီး <br>စတင်ပြုလုပ်ပါ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons (Download/Share) -->
+                <div class="w-full space-y-2.5 mt-3" id="action-buttons">
+                    <button onclick="downloadQR()" id="btn-download" disabled class="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed transition duration-300">
+                        <i class="fa-solid fa-download"></i> ဒေါင်းလုဒ် ဆွဲယူမည်
+                    </button>
+                    <button onclick="copyToClipboard()" id="btn-copy" disabled class="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-transparent border border-slate-800 text-slate-500 cursor-not-allowed hover:bg-slate-800/20 transition duration-300">
+                        <i class="fa-solid fa-copy"></i> Copy ပုံရိပ်ကူးယူမည်
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= SCANNER SECTION ================= -->
+        <section id="scanner-section" class="hidden flex-1 bg-slate-900/50 backdrop-blur-xl border border-slate-800/80 rounded-3xl p-5 md:p-8 shadow-2xl flex flex-col md:flex-row gap-6 items-stretch">
+            
+            <!-- Left Side: Scanner Viewfinder -->
+            <div class="flex-1 flex flex-col justify-between space-y-4">
+                <div>
+                    <h2 class="text-xl md:text-2xl font-extrabold text-white mb-1">QR Code ဖတ်ရှုစနစ်</h2>
+                    <p class="text-slate-400 text-xs md:text-sm mb-4">ကင်မရာဖွင့်၍ သော်လည်းကောင်း၊ ပုံရိပ်တင်၍ သော်လည်းကောင်း QR Code ကို ဖတ်ယူနိုင်ပါသည်။</p>
+                    
+                    <!-- Viewfinder Panel -->
+                    <div class="relative w-full max-w-sm mx-auto aspect-square rounded-2xl overflow-hidden border-2 border-dashed border-slate-700 bg-slate-950 flex flex-col items-center justify-center p-2">
+                        <div id="scanner-reader" class="w-full h-full overflow-hidden rounded-xl"></div>
+                        
+                        <!-- Camera Default Mask -->
+                        <div id="scanner-mask" class="absolute inset-0 bg-slate-950 flex flex-col items-center justify-center p-4">
+                            <i class="fa-solid fa-camera text-4xl text-slate-600 mb-3 animate-pulse"></i>
+                            <button onclick="startScanning()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-5 rounded-lg text-xs transition duration-200">
+                                ကင်မရာ ဖွင့်မည်
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Camera Stop/Reset Controls -->
+                <div class="flex gap-2">
+                    <button onclick="stopScanning()" id="btn-stop-scan" class="hidden flex-1 bg-red-600 hover:bg-red-500 text-white font-bold py-2 px-4 rounded-xl text-xs transition duration-200">
+                        ကင်မရာ ပိတ်မည်
+                    </button>
+                    <!-- File Upload Input directly underneath -->
+                    <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-4 rounded-xl text-xs text-center cursor-pointer transition duration-200 border border-slate-700">
+                        <i class="fa-solid fa-image mr-1"></i> ပုံဖိုင်တင်ပြီး Scan ဖတ်ရန်
+                        <input type="file" id="scan-file-input" accept="image/*" class="hidden" onchange="scanFromFile(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Right Side: Scanned Result Card -->
+            <div class="w-full md:w-[280px] bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3 block">ဖတ်ယူရရှိသော ရလဒ်</span>
+                    
+                    <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 min-h-[140px] text-left break-all text-xs text-slate-300 max-h-[220px] overflow-y-auto" id="scanned-result-text">
+                        <span class="text-slate-500 italic flex flex-col items-center justify-center h-full text-center mt-6">
+                            <i class="fa-solid fa-search text-2xl mb-2 text-slate-600"></i>
+                            ဖတ်ယူထားသော ဒေတာမရှိသေးပါ
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Scanner Actions -->
+                <div class="space-y-2.5 mt-4">
+                    <button onclick="copyScannedText()" id="btn-copy-scan" disabled class="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed transition duration-300">
+                        <i class="fa-solid fa-copy"></i> စာသားများကို ကူးယူမည်
+                    </button>
+                    <a href="#" id="link-open-scan" target="_blank" class="w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-transparent border border-slate-800 text-slate-500 pointer-events-none hover:bg-blue-600 hover:border-transparent hover:text-white transition duration-300">
+                        <i class="fa-solid fa-up-right-from-square"></i> Link အတိုင်းသွားမည်
+                    </a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Custom Notification/Alert Box (Toast) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 border border-blue-500/30 text-white text-xs md:text-sm px-6 py-3 rounded-xl shadow-2xl opacity-0 translate-y-4 pointer-events-none transition duration-300 flex items-center gap-2 z-50">
+        <span id="toast-icon" class="text-blue-400"><i class="fa-solid fa-circle-info"></i></span>
+        <span id="toast-msg"></span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="max-w-6xl mx-auto w-full text-center py-4 border-t border-slate-800/50 text-[10px] sm:text-xs text-slate-500">
+        <p>© 2026 QR Suite MM. Built for Netlify. All rights reserved.</p>
+    </footer>
+
+    <!-- Core App Logic -->
+    <script>
+        let currentTab = 'text';
+        let qrcodeInstance = null;
+        let html5QrScanner = null;
+
+        // Sync Color Inputs
+        const colorDark = document.getElementById('color-dark');
+        const colorDarkHex = document.getElementById('color-dark-hex');
+        const colorLight = document.getElementById('color-light');
+        const colorLightHex = document.getElementById('color-light-hex');
+
+        function syncColor(type) {
+            if (type === 'dark') {
+                colorDarkHex.value = colorDark.value.toUpperCase();
+            } else {
+                colorLightHex.value = colorLight.value.toUpperCase();
+            }
+            liveUpdate();
+        }
+
+        function syncColorHex(type) {
+            if (type === 'dark') {
+                if (colorDarkHex.value.match(/^#[0-9A-F]{6}$/i)) {
+                    colorDark.value = colorDarkHex.value;
+                    liveUpdate();
+                }
+            } else {
+                if (colorLightHex.value.match(/^#[0-9A-F]{6}$/i)) {
+                    colorLight.value = colorLightHex.value;
+                    liveUpdate();
+                }
+            }
+        }
+
+        // Mode Switcher (Generate vs Scan)
+        function switchMode(mode) {
+            const genSection = document.getElementById('generator-section');
+            const scanSection = document.getElementById('scanner-section');
+            const modeGenBtn = document.getElementById('mode-gen');
+            const modeScanBtn = document.getElementById('mode-scan');
+
+            if (mode === 'generate') {
+                genSection.classList.remove('hidden');
+                scanSection.classList.add('hidden');
+                modeGenBtn.className = "flex-1 sm:flex-none py-2 px-5 rounded-lg text-center font-bold transition duration-200 mode-active text-white";
+                modeScanBtn.className = "flex-1 sm:flex-none py-2 px-5 rounded-lg text-center font-bold transition duration-200 text-slate-400 hover:text-white";
+                stopScanning(); // stop camera if switched to generator
+            } else {
+                genSection.classList.add('hidden');
+                scanSection.classList.remove('hidden');
+                modeGenBtn.className = "flex-1 sm:flex-none py-2 px-5 rounded-lg text-center font-bold transition duration-200 text-slate-400 hover:text-white";
+                modeScanBtn.className = "flex-1 sm:flex-none py-2 px-5 rounded-lg text-center font-bold transition duration-200 mode-active text-white";
+            }
+        }
+
+        // Tab Switching inside Generator
+        function switchTab(tab) {
+            currentTab = tab;
+            const tabs = ['text', 'wifi', 'email', 'vcard', 'sms'];
+            
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tab) {
+                    btn.className = "py-2 rounded-lg text-center font-medium transition duration-200 tab-active";
+                } else {
+                    btn.className = "py-2 rounded-lg text-center font-medium transition duration-200 text-slate-400 hover:text-white";
+                }
+
+                const panel = document.getElementById(`panel-${t}`);
+                if (t === tab) {
+                    panel.classList.remove('hidden');
+                } else {
+                    panel.classList.add('hidden');
+                }
+            });
+            liveUpdate();
+        }
+
+        // Assemble active QR payload
+        function getQRValue() {
+            if (currentTab === 'text') {
+                return document.getElementById('input-text').value.trim();
+            } else if (currentTab === 'wifi') {
+                const ssid = document.getElementById('wifi-ssid').value.trim();
+                const pass = document.getElementById('wifi-pass').value.trim();
+                const type = document.getElementById('wifi-type').value;
+                if (!ssid) return '';
+                return `WIFI:S:${ssid};T:${type};P:${pass};;`;
+            } else if (currentTab === 'email') {
+                const to = document.getElementById('email-to').value.trim();
+                const subject = document.getElementById('email-subject').value.trim();
+                if (!to) return '';
+                return `mailto:${to}?subject=${encodeURIComponent(subject)}`;
+            } else if (currentTab === 'vcard') {
+                const first = document.getElementById('v-first').value.trim();
+                const last = document.getElementById('v-last').value.trim();
+                const phone = document.getElementById('v-phone').value.trim();
+                const email = document.getElementById('v-email').value.trim();
+                const company = document.getElementById('v-company').value.trim();
+                const web = document.getElementById('v-web').value.trim();
+                if (!first && !last) return '';
+                return `BEGIN:VCARD\nVERSION:3.0\nN:${last};${first};;;\nFN:${first} ${last}\nORG:${company}\nTEL;TYPE=CELL:${phone}\nEMAIL;TYPE=PREF,INTERNET:${email}\nURL:${web}\nEND:VCARD`;
+            } else if (currentTab === 'sms') {
+                const phone = document.getElementById('sms-phone').value.trim();
+                const msg = document.getElementById('sms-msg').value.trim();
+                if (!phone) return '';
+                return `SMSTO:${phone}:${msg}`;
+            }
+            return '';
+        }
+
+        // Live/Auto Update Trigger
+        let updateTimeout;
+        function liveUpdate() {
+            clearTimeout(updateTimeout);
+            updateTimeout = setTimeout(() => {
+                generateQRCode(true); // silent update
+            }, 300);
+        }
+
+        // Main QR Generator Engine
+        function generateQRCode(silent = true) {
+            const value = getQRValue();
+
+            if (!value) {
+                if (!silent) {
+                    showToast("ဒေတာအနည်းငယ် အရင်ထည့်သွင်းပေးပါ!", "fa-circle-exclamation", "text-red-400");
+                }
+                resetToEmptyPlaceholder();
+                return;
+            }
+
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+
+            try {
+                // High-resolution source of 500x500 pixels for optimal crispness
+                qrcodeInstance = new QRCode(qrContainer, {
+                    text: value,
+                    width: 500,
+                    height: 500,
+                    colorDark: colorDark.value,
+                    colorLight: colorLight.value,
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+
+                // Wait for the library to draw canvas/image
+                setTimeout(() => {
+                    drawLogoAndEnhanceCanvas();
+                    document.getElementById('qr-placeholder').style.display = 'none';
+                    enableButtons();
+                    if (!silent) {
+                        showToast("QR Code အောင်မြင်စွာ ပြုလုပ်ပြီးပါပြီ!", "fa-circle-check", "text-green-400");
+                    }
+                }, 50);
+
+            } catch (err) {
+                console.error(err);
+                if (!silent) {
+                    showToast("လုပ်ဆောင်ချက် မှားယွင်းမှုရှိနေပါသည်", "fa-circle-xmark", "text-red-400");
+                }
+            }
+        }
+
+        // Draw Selected Logo inside the generated Canvas
+        function drawLogoAndEnhanceCanvas() {
+            const canvas = document.querySelector('#qrcode canvas');
+            const selectedLogo = document.getElementById('center-logo').value;
+            
+            if (!canvas || selectedLogo === 'none') return;
+
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width;
+            const logoSize = size * 0.22; // 22% of QR size
+            const x = (size - logoSize) / 2;
+            const y = (size - logoSize) / 2;
+
+            // Draw white background block for the logo to avoid scanning conflicts
+            ctx.fillStyle = colorLight.value;
+            ctx.beginPath();
+            ctx.arc(size/2, size/2, (logoSize/2) + 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw Inner Logo/Emoji
+            ctx.fillStyle = colorDark.value;
+            ctx.font = `${logoSize * 0.7}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(selectedLogo, size/2, size/2);
+
+            // Re-sync image preview to match updated canvas
+            const img = document.querySelector('#qrcode img');
+            if (img) {
+                img.src = canvas.toDataURL();
+            }
+        }
+
+        function resetToEmptyPlaceholder() {
+            document.getElementById('qr-placeholder').style.display = 'flex';
+            document.getElementById('qrcode').innerHTML = '';
+            disableButtons();
+        }
+
+        function enableButtons() {
+            const dlBtn = document.getElementById('btn-download');
+            const cpBtn = document.getElementById('btn-copy');
+
+            dlBtn.className = "w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-blue-600 text-white hover:bg-blue-500 transition duration-300 shadow-md shadow-blue-900/20";
+            dlBtn.removeAttribute('disabled');
+
+            cpBtn.className = "w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-transparent border border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white transition duration-300";
+            cpBtn.removeAttribute('disabled');
+        }
+
+        function disableButtons() {
+            const dlBtn = document.getElementById('btn-download');
+            const cpBtn = document.getElementById('btn-copy');
+
+            dlBtn.className = "w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-slate-800 text-slate-500 cursor-not-allowed transition duration-300";
+            dlBtn.setAttribute('disabled', 'true');
+
+            cpBtn.className = "w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-transparent border border-slate-800 text-slate-500 cursor-not-allowed hover:bg-slate-800/20 transition duration-300";
+            cpBtn.setAttribute('disabled', 'true');
+        }
+
+
+        // ================= QR SCANNER FUNCTIONS =================
+
+        function startScanning() {
+            document.getElementById('scanner-mask').classList.add('hidden');
+            document.getElementById('btn-stop-scan').classList.remove('hidden');
+
+            html5QrScanner = new Html5Qrcode("scanner-reader");
+
+            const qrCodeSuccessCallback = (decodedText, decodedResult) => {
+                handleScanSuccess(decodedText);
+                stopScanning();
+            };
+
+            const config = { fps: 15, qrbox: { width: 250, height: 250 } };
+
+            // Request camera permissions gracefully
+            html5QrScanner.start({ facingMode: "environment" }, config, qrCodeSuccessCallback)
+                .catch(err => {
+                    console.error(err);
+                    showToast("ကင်မရာဖွင့်မရပါ (ပုံတင်၍ စမ်းသပ်ပေးပါ)", "fa-circle-exclamation", "text-yellow-400");
+                    stopScanning();
+                });
+        }
+
+        function stopScanning() {
+            document.getElementById('scanner-mask').classList.remove('hidden');
+            document.getElementById('btn-stop-scan').classList.add('hidden');
+
+            if (html5QrScanner) {
+                html5QrScanner.stop().then(() => {
+                    html5QrScanner.clear();
+                }).catch(err => console.error(err));
+            }
+        }
+
+        // Parse and analyze direct file upload scanning
+        function scanFromFile(event) {
+            if (event.target.files.length === 0) return;
+            const file = event.target.files[0];
+
+            const temporaryReader = new Html5Qrcode("scanner-reader");
+            showToast("ပုံရိပ်ကို စစ်ဆေးနေပါသည်...", "fa-arrows-spin", "text-blue-400");
+
+            temporaryReader.scanFile(file, true)
+                .then(decodedText => {
+                    handleScanSuccess(decodedText);
+                    temporaryReader.clear();
+                })
+                .catch(err => {
+                    console.error(err);
+                    showToast("QR Code ရှာမတွေ့ပါ သို့မဟုတ် ပုံမရှင်းပါ", "fa-circle-xmark", "text-red-400");
+                    temporaryReader.clear();
+                });
+        }
+
+        // Display results after successful scans
+        function handleScanSuccess(text) {
+            const resultBox = document.getElementById('scanned-result-text');
+            const copyBtn = document.getElementById('btn-copy-scan');
+            const openLinkBtn = document.getElementById('link-open-scan');
+
+            resultBox.innerHTML = `<span class="text-white font-medium">${text.replace(/\n/g, "<br>")}</span>`;
+            
+            // Enable Copy Action
+            copyBtn.removeAttribute('disabled');
+            copyBtn.className = "w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-blue-600 text-white hover:bg-blue-500 transition duration-300 shadow-md";
+
+            // If it is a web link, enable Open Link Button
+            if (text.trim().startsWith("http://") || text.trim().startsWith("https://")) {
+                openLinkBtn.href = text.trim();
+                openLinkBtn.className = "w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-transparent border border-blue-500 text-blue-400 hover:bg-blue-600 hover:text-white transition duration-300";
+                openLinkBtn.style.pointerEvents = "auto";
+            } else {
+                openLinkBtn.href = "#";
+                openLinkBtn.className = "w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 bg-transparent border border-slate-800 text-slate-500 pointer-events-none";
+                openLinkBtn.style.pointerEvents = "none";
+            }
+
+            showToast("QR ဖတ်ယူမှု အောင်မြင်ပါသည်!", "fa-circle-check", "text-green-400");
+        }
+
+        function copyScannedText() {
+            const resultBox = document.getElementById('scanned-result-text');
+            const textToCopy = resultBox.innerText;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                document.execCommand('copy');
+                showToast("ကူးယူပြီးပါပြီ!", "fa-circle-check", "text-green-400");
+            } catch (err) {
+                showToast("ကူးယူရန် မအောင်မြင်ပါ", "fa-circle-xmark", "text-red-400");
+            }
+            document.body.removeChild(textarea);
+        }
+
+
+        // ================= DOWNLOAD & CLIPBOARD =================
+
+        function downloadQR() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (!canvas) {
+                showToast("QR Code မရှိသေးပါ!", "fa-circle-exclamation", "text-yellow-400");
+                return;
+            }
+
+            const link = document.createElement('a');
+            link.href = canvas.toDataURL('image/png');
+            link.download = `qr-code-${Date.now()}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("ပုံကို စက်ထဲသို့ သိမ်းဆည်းလိုက်ပါပြီ။", "fa-circle-check", "text-green-400");
+        }
+
+        function copyToClipboard() {
+            const canvas = document.querySelector('#qrcode canvas');
+            if (!canvas) return;
+
+            canvas.toBlob((blob) => {
+                try {
+                    navigator.clipboard.write([
+                        new ClipboardItem({ 'image/png': blob })
+                    ]);
+                    showToast("Clipboard ထဲသို့ ကူးယူပြီးပါပြီ။", "fa-circle-check", "text-green-400");
+                } catch (e) {
+                    // Fallback instructions if direct clipboard fails due to iframe sandbox policy
+                    showToast("စက်ထဲသို့ အရင်ဒေါင်းလုဒ် ဆွဲယူပေးပါ။", "fa-circle-exclamation", "text-yellow-400");
+                }
+            }, 'image/png');
+        }
+
+        // Custom Toast Notification Module
+        function showToast(message, iconClass = "fa-circle-info", colorClass = "text-blue-400") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.innerText = message;
+            toastIcon.className = `${colorClass}`;
+            toastIcon.innerHTML = `<i class="fa-solid ${iconClass}"></i>`;
+
+            toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
